@@ -189,6 +189,7 @@ if __name__ == "__main__":
         # Save checkpoint (from exercise 6.1, saves every 50 steps; we keep the best val model)
         if val_losses[-1] < best_val_loss:
             best_val_loss = val_losses[-1]
+            # Save the model state dict, config, label dropout, epoch, and validation loss to a checkpoint file
             torch.save({"state_dict": model.state_dict(),
                         "config": {
                             "vocab_size": vocab_size,
