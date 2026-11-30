@@ -1,2 +1,2 @@
 setting,n,frac_valid,frac_unique,nearest_identity_median,mean_plddt
-transformer_sequences,20.0,1.0,1.0,0.7142512077294686,88.21523056030273
+transformer_sequences,50.0,1.0,1.0,0.7891812865497077,89.28889724731445
