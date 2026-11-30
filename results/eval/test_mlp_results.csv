@@ -1,0 +1,2 @@
+checkpoint,sequences,loss,perplexity
+trained_models/trained_mlp_models/mlp_emb16_h64_lr0.005_e250.pth,2001,2.458265501355368,11.684527156931974
