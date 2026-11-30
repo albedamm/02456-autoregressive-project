@@ -253,3 +253,5 @@ tests/
 .DS_Store
 
 .vscode/
+
+*.pdb
