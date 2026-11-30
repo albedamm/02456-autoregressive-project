@@ -16,12 +16,14 @@ print(f"Device: {DEVICE}")
 parser = argparse.ArgumentParser()
 parser.add_argument("--model-path", type=str, required=True)
 parser.add_argument("--num-sequences", type=int, default=100)
-parser.add_argument("--w", type=float, nargs="+", default=[0.0, 0.5, 1.0, 2.0, 5.0])
+parser.add_argument("--w", type=float, nargs="+", default=[0.0, 0.5, 1.0, 2.0, 5.0, 10.0])
 parser.add_argument("--temperature", type=float, default=1.0)
-parser.add_argument("--out", type=str, default="results/sequences/cfg_sequences.csv")
+parser.add_argument("--save-dir", type=str, default="results/sequences/cfg_sequences")
 parser.add_argument("--seed", type=int, default=0)
-parser.add_argument("--family", type=str, default="HU")
+parser.add_argument("--family", type=str, nargs="+", default=["AcyP", "HPr", "HU"])
 args = parser.parse_args()
+
+torch.manual_seed(args.seed)
 
 
 # d_model = 384
@@ -67,13 +69,11 @@ max_len = checkpoint["config"]["max_seq_len"]
 w_values = args.w
 temperature = args.temperature
 num_sequences = args.num_sequences
-family = args.family
+families = args.family
 
-if family not in fam_to_idx:
-    raise ValueError(f"Unknown family '{family}'. Choose one of {list(fam_to_idx)}")
-label_idx = fam_to_idx[family]
-
-rows = []
+for family in families:
+    if family not in fam_to_idx:
+        raise ValueError(f"Unknown family '{family}'. Choose one of {list(fam_to_idx)}")
 
 # Function to generate a protein sequence using the trained transformer model
 def cfg_sequence(model, target_label, w, temperature=1.0, max_length=max_len - 1):
@@ -113,20 +113,35 @@ def cfg_sequence(model, target_label, w, temperature=1.0, max_length=max_len - 1
 
     return generated_tokens
 
-# Generate and decode a sequence
-for w in w_values:
-    for i in range(num_sequences):
-        generated_tokens = cfg_sequence(model, target_label=label_idx, w=w, temperature=temperature)
-        protein_sequence = dataset.decode(generated_tokens)
-        print(f"Generated token IDs (w={w}):", generated_tokens)
-        print(f"Generated protein (w={w}):", protein_sequence)
-        print(f"Length of generated protein (w={w}):", len(protein_sequence))
+# Define directory for saving sequences
+save_dir = Path(args.save_dir)
+save_dir.mkdir(parents=True, exist_ok=True)
 
-        rows.append({"sequence": protein_sequence, "family": family, "w": w})
-            
-# Save sequences to CSV
-save_path = Path(args.out)
-save_path.parent.mkdir(parents=True, exist_ok=True)
+# Generate and decode sequences for each family and value of w
+for family in families:
+    label_idx = fam_to_idx[family]
 
-pd.DataFrame(rows).to_csv(save_path, index=False)
-print(f"Saved {len(rows)} sequences to {save_path}")
+    for w in w_values:
+        generated_sequences = []
+
+        for i in range(num_sequences):
+            generated_tokens = cfg_sequence(model, target_label=label_idx, w=w, temperature=temperature)
+            protein_sequence = dataset.decode(generated_tokens)
+
+            print(f"Generated token IDs (family={family}, w={w}):", generated_tokens)
+            print(f"Generated protein (family={family}, w={w}):", protein_sequence)
+            print(f"Length of generated protein (family={family}, w={w}):", len(protein_sequence))
+
+            generated_sequences.append(protein_sequence)
+
+        # Save sequences to CSV
+        save_path = save_dir / f"family{label_idx}_w{w}.csv"
+
+        df = pd.DataFrame({
+            "sequence": generated_sequences,
+            "target_family": label_idx,
+            "w": w
+        })
+
+        df.to_csv(save_path, index=False)
+        print(f"Saved {len(generated_sequences)} sequences to {save_path}")
