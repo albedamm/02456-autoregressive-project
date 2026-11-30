@@ -30,7 +30,7 @@ model.eval()
 dataset = ProteinDataset("data/train.csv")
 
 # The number of sequences to generate
-num_sequences = 20
+num_sequences = 50
 generated_sequences = []
 
 # Maximum length of the generated sequence (excluding <PAD> and <BOS>)
