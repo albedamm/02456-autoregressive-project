@@ -14,7 +14,7 @@ source hpc/env.sh
 
 uv run python src/generate/generate_cfg.py \
     --model-path trained_models/trained_cond_transformer_models/d384_h12_l4_lr0.001_drop0.2_labeldrop0.2_e60_s0.pth \
-    --num-sequences 20 \
+    --num-sequences 50 \
     --family AcyP HPr HU \
     --w 0 0.5 1 2 5 10 \
     --save-dir results/sequences/cfg_sequences \
