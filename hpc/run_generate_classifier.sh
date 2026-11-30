@@ -3,7 +3,7 @@
 #BSUB -J generate-classifier
 #BSUB -n 4
 #BSUB -gpu "num=1:mode=exclusive_process"
-#BSUB -W 3:00
+#BSUB -W 0:30
 #BSUB -R "rusage[mem=8GB]"
 #BSUB -o hpc/logs/generate_classifier%J.out
 #BSUB -e hpc/logs/generate_classifier%J.err
@@ -27,7 +27,7 @@ for target_family in 0 1 2; do
 
         echo "Generating sequences for target_family=${target_family} with lam=${lam} ..."
         uv run python src/generate/generate_classifier.py \
-            --num_sequences 20 \
+            --num_sequences 50 \
             --target_family "${target_family}" \
             --lam "${lam}"
     done

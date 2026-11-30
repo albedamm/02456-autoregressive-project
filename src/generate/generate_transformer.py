@@ -15,7 +15,7 @@ max_len = 129
 vocab_size = 23
 
 # The number of sequences to generate
-num_sequences = 20
+num_sequences = 50
 generated_sequences = []
 
 # Build the MLP model architecture with the specified hyperparameters
@@ -30,7 +30,7 @@ model = ProteinTransformer(
     )
 
 # Define the path to the trained model file
-model_path = "trained_models/trained_transformer_models/stage1/d384_h12_l4_lr0.001_drop0.2_e60_s0.pth"
+model_path = "trained_models/trained_transformer_models/d384_h12_l4_lr0.001_drop0.2_e60_s0.pth"
 
 # Load the trained model weights into the MLP model
 model.load_state_dict(torch.load(model_path, map_location="cpu", weights_only=True))
