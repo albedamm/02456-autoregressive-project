@@ -1,5 +1,6 @@
 import math
 from pathlib import Path
+import csv
 
 import torch
 import torch.nn.functional as F
@@ -11,6 +12,7 @@ from protgen.models.mlp import ProteinMLP
 # Paths to test data and chosen model
 data_path = Path("data/test.csv")
 model_path = Path("trained_models/trained_mlp_models/mlp_emb16_h64_lr0.005_e250.pth")
+results_path = Path("results/eval/test_mlp_results.csv")
 
 # Hyperparameter settings
 batch_size = 32
@@ -101,12 +103,21 @@ def main():
     model.to(device).eval()
 
     print(f"checkpoint: {checkpoint}")
-    print(f"{'sequences':>9s} {'loss':>18s} {'perplexity':>10s}")
 
     # Evaluate the model on the test dataset and print the results
     loss, n_seq = score(model, test_loader, device)
-    print(f"{n_seq:9d} {loss:18.4f} {math.exp(loss):10.3f}")
+    perplexity = math.exp(loss)
 
+    print(f"{'sequences':>9s} {'loss':>18s} {'perplexity':>12s}")
+    print(f"{n_seq:9d} {loss:18.4f} {perplexity:12.4f}")
+
+    results_path.parent.mkdir(parents=True, exist_ok=True)
+    with results_path.open("w", newline="") as results_file:
+        writer = csv.writer(results_file)
+        writer.writerow(("checkpoint", "sequences", "loss", "perplexity"))
+        writer.writerow((checkpoint, n_seq, loss, perplexity))
+
+    print(f"Results saved to {results_path}")
 
 if __name__ == "__main__":
     main()
