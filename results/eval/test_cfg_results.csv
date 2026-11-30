@@ -1,0 +1,2 @@
+checkpoint,sequences,loss,perplexity,loss_uncond,perplexity_uncond
+trained_models/trained_cond_transformer_models/d384_h12_l4_lr0.001_drop0.2_labeldrop0.2_e60_s0.pth,2001,1.3717575743794441,3.942273448871895,1.3879629075527191,4.006679756923878
