@@ -39,7 +39,7 @@ torch.manual_seed(args.seed)
 
 checkpoint = torch.load(args.model_path, map_location=DEVICE, weights_only=True)
 
-# Build the MLP model architecture with the specified hyperparameters
+# Load the models setup from the saved checkpoint from the training
 model = ConditionalProteinTransformer(**checkpoint["config"])
 
 model.load_state_dict(checkpoint["state_dict"])
@@ -71,6 +71,7 @@ temperature = args.temperature
 num_sequences = args.num_sequences
 families = args.family
 
+# Error handling if a the selected family is not in the datasets
 for family in families:
     if family not in fam_to_idx:
         raise ValueError(f"Unknown family '{family}'. Choose one of {list(fam_to_idx)}")
@@ -89,7 +90,7 @@ def cfg_sequence(model, target_label, w, temperature=1.0, max_length=max_len - 1
     generated_tokens = []
 
     with torch.no_grad():
-        for _ in range(max_length):
+        for i in range(max_length):
             
             # Forward pass through the model to get logits for both conditional and null labels
             cond_logits = model(context, labels=cond_labels)[:, -1, :]
