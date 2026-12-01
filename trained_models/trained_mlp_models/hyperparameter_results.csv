@@ -1,2 +1,0 @@
-learning_rate,hidden_neurons,epochs,final_train_loss,final_val_loss,best_val_loss,best_epoch
-0.1,128,250,2.238225569030244,2.3560129952809166,2.353286724241953,184
