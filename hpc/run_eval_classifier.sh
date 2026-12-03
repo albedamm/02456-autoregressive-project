@@ -9,7 +9,7 @@
 #BSUB -e hpc/logs/eval_classifier%J.err
 
 # RUn each classifier parameter set through hpc/run_eval.sh:
-## Submit from the repository root with: bsub < hpc/run_generate_classifier.sh
+## Submit with: bsub < hpc/run_generate_classifier.sh
 
 set -uo pipefail
 cd /work3/s203530/02456-autoregressive-project
@@ -24,18 +24,18 @@ for csv in "$IN_DIR"/*.csv; do
     name="$(basename "$csv" .csv)"
     out="$OUT_ROOT/$name"
     if [ -f "$out/summary.csv" ]; then
-        echo "Already done: $name, skipping"
+        echo "Skipping $name (already evaluated)."
         continue
     fi
-    echo "===== $name"
+    echo "Evaluating $name..."
     if ! bash hpc/run_eval.sh "$csv" "$out"; then
-        echo "FAILED: $name" >&2
+        echo "Evaluation failed for $name." >&2
         failed+=("$name")
     fi
 done
 
 if [ "${#failed[@]}" -gt 0 ]; then
-    echo "Failed sets: ${failed[*]}" >&2
+    echo "These classifier sets could not be evaluated: ${failed[*]}" >&2
     exit 1
 fi
-echo "All sets in $IN_DIR evaluated into $OUT_ROOT"
+echo "Finished evaluating all CSV files in $IN_DIR. Results are in $OUT_ROOT."
