@@ -14,23 +14,22 @@ import pandas as pd
 train_data = ProteinDataset("data/train.csv")
 val_data = ProteinDataset("data/val.csv")
 
-# Handling the data with DataLoader to create batches of the data and shuffling them
+# Handling the data with DataLoader to create batches of the data and shuffle them
 train_loader = DataLoader(train_data, batch_size=32, shuffle=True)
 val_loader = DataLoader(val_data, batch_size=32, shuffle=False)
 
 
 # Function to translate the sequences into context windows of 3 amino acids and the next target amino acid for the MLP model
-def create_3AA_context_windows(x, x_shifted, length, k=3):
+def create_3AA_windows(x, x_shifted, length, k=3):
 
     # Add padding two tokens to the left of the beginning of the sequence
-    # Enables the model to learn the first amino acid (and not the third) in the sequence
+    # enables the model to learn from the first amino acid (and not the third) in the sequence
     x_pad = F.pad(x, (k - 1, 0), value=0)
 
-    # Empty context and target lists of tensors
     contexts = []
     targets = []
 
-    # Loop through the length of the embedded amino acids
+    # Loop through the length of the sequence
     for i in range(length + 1):
         context = x_pad[i:i+k]
 
@@ -43,7 +42,7 @@ def create_3AA_context_windows(x, x_shifted, length, k=3):
     return torch.stack(contexts), torch.stack(targets)
 
 
-# Handling of the batch of data to create context windows of 3 amino acids and targets for the MLP model
+# Prepare each  batch and create the 3 AA window 
 def prepare_batch(batch, k=3):
     x_batch, x_shifted_batch, y_batch, length_batch = batch
 
@@ -51,9 +50,9 @@ def prepare_batch(batch, k=3):
     all_contexts = []
     all_targets = []
 
-    # Loop through each sequence in the batch and create context windows and targets
+    # Loop through each sequence in the batch and create 3 AA windows and targets
     for x, x_shifted, length in zip(x_batch, x_shifted_batch, length_batch):
-        contexts, targets = create_3AA_context_windows(x, x_shifted, length, k)
+        contexts, targets = create_3AA_windows(x, x_shifted, length, k)
 
         all_contexts.append(contexts)
         all_targets.append(targets)
@@ -71,7 +70,7 @@ embedding_dim = 16
 num_output = 23
 num_epochs = 250
 
-# Hyperparameter tuning for the MLP model
+# Selected hyperparmeters for the MLP model to be trained on
 learning_rates = [0.001, 0.01, 0.05, 0.1]
 hidden_neurons = [32, 64, 128]
 
@@ -82,7 +81,6 @@ configurations = list(product(learning_rates, hidden_neurons))
 save_dir = Path("trained_models/trained_mlp_models")
 save_dir.mkdir(parents=True, exist_ok=True)
 
-# Store results from each model
 results = []
 
 # Loop through each hyperparameter configuration and train the MLP model
@@ -98,6 +96,7 @@ for learning_rate, num_hidden in configurations:
     )
 
     # Define the optimizer and loss function for training
+    # Using stochastic gradeint descent (SDG) and cross-entropy loss
     optimizer = optim.SGD(model.parameters(), lr=learning_rate)
     criterion = torch.nn.CrossEntropyLoss()
 
@@ -105,7 +104,6 @@ for learning_rate, num_hidden in configurations:
     model_name = f"mlp_emb{embedding_dim}_h{num_hidden}_lr{learning_rate}_e{num_epochs}"
     checkpoint_file = save_dir / f"{model_name}.pth"
 
-    # Initialize lists to store training and validation losses
     train_losses = []
     val_losses = []
 
@@ -116,7 +114,6 @@ for learning_rate, num_hidden in configurations:
 
         # Set the model to training mode
         model.train()
-        # Resetting the cumulative loss for the epoch
         epoch_loss = 0.0
 
         # Loop through each batch in the training data
@@ -128,9 +125,8 @@ for learning_rate, num_hidden in configurations:
             
             # Forward pass through the model to get predictions
             output = model(contexts)
-            # Compute the loss between the model's predictions and the true targets
+            # Calculate the loss between the model predictions and the true targets
             loss = criterion(output, targets)
-            
             # Backward pass to compute gradients
             loss.backward()
             # Update the model parameters
@@ -145,10 +141,9 @@ for learning_rate, num_hidden in configurations:
 
         # Set the model to evaluation mode
         model.eval()
-        # Set a variable to accumulate the validation loss for this epoch
         val_loss = 0.0
 
-        # Disable gradient computation
+        # Disable new gradient calculations
         with torch.no_grad():
             # Iterate through each batch in the validation data
             for batch in val_loader:
@@ -160,7 +155,6 @@ for learning_rate, num_hidden in configurations:
                 loss = criterion(output, targets)
                 val_loss += loss.item()
 
-        # Append the average validation loss for this epoch
         val_losses.append(val_loss / len(val_loader))
 
         if (epoch + 1) % 10 == 0:
@@ -178,7 +172,7 @@ for learning_rate, num_hidden in configurations:
             torch.save(model.state_dict(), checkpoint_file)
 
 
-    # Find the epoch corresponding to the saved checkpoint
+    # Select the epoch with the best  validation loss
     best_epoch = val_losses.index(min(val_losses)) + 1
 
     print(
@@ -238,8 +232,6 @@ for learning_rate, num_hidden in configurations:
 
 # Convert the results into a DataFrame
 results_df = pd.DataFrame(results)
-
-# Sort models by best validation loss instead of final validation loss
 results_df = results_df.sort_values("best_val_loss")
 
 # Print the best configuration based on the best validation loss

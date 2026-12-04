@@ -4,7 +4,6 @@ import torch.nn.functional as F
 import math
 
 class PositionalEncoding(nn.Module):
-    " Builds positional encoding table with one row per position (up to max_seq_len) "
     def __init__(self, d_model, dropout, max_seq_len=5000):
         super(PositionalEncoding, self).__init__()
         self.dropout = nn.Dropout(p=dropout) # Dropout layer to prevent overfitting
@@ -26,13 +25,11 @@ class PositionalEncoding(nn.Module):
         self.register_buffer('pe', pe)
 
     def forward(self, x):
-        " Add positional encoding to the input tensor x "
         x = x + self.pe[:, :x.size(1)] # Amino acid sequences are of shape (batch_size, seq_len, d_model)
         return self.dropout(x)
 
 
 def attention(query, key, value, mask=None, dropout=None):
-    " Compute 'Scaled Dot Product Attention' "
     # Get the dimension of the query tensor
     d_k = query.size(-1) # used for scaling
     scores = torch.matmul(query, key.transpose(-2, -1)) / math.sqrt(d_k) # every query compared with every key
@@ -51,11 +48,8 @@ def attention(query, key, value, mask=None, dropout=None):
     return torch.matmul(attn_weights, value), attn_weights
 
 
-class MultiHeadedAttention(nn.Module):
-    """ Implements multi-head attention mechanism as described in "Attention is All You Need" paper """
-    
+class MultiHeadedAttention(nn.Module):    
     def __init__(self, n_heads, d_model, dropout=0.1):
-        " Take in model size and number of heads "
         super(MultiHeadedAttention, self).__init__()
         assert d_model % n_heads == 0
         
@@ -67,7 +61,6 @@ class MultiHeadedAttention(nn.Module):
         self.dropout = nn.Dropout(p=dropout)
 
     def forward(self, query, key, value, mask=None):
-        " Implements Multi-Head Attention mechanism "
         batch_size = query.size(0)
         
         if mask is not None:
@@ -86,14 +79,12 @@ class MultiHeadedAttention(nn.Module):
     
 
 def causal_mask(T, device):
-    " Create a causal mask for self-attention to prevent attending to future positions "
     mask = torch.tril(torch.ones(T, T, device=device)).unsqueeze(0) # (1, T, T)
     
     return mask
 
 
 def feed_forward(d_model, d_ff, dropout=0.1):
-    " Position-wise Feed-Forward Network "
     return nn.Sequential(
         nn.Linear(d_model, d_ff),
         nn.ReLU(),
@@ -102,7 +93,6 @@ def feed_forward(d_model, d_ff, dropout=0.1):
     )
 
 class DecoderBlock(nn.Module):
-    """ Causal (decoder-only) Transformer block """
     
     def __init__(self, d_model, n_heads, d_ff, dropout=0.1):
         super(DecoderBlock, self).__init__()
@@ -114,7 +104,6 @@ class DecoderBlock(nn.Module):
         self.dropout2 = nn.Dropout(dropout)
 
     def forward(self, x, mask=None):
-        " Forward pass for the decoder block "
         # Self-attention sublayer
         attn_output = self.self_attn(x, x, x, mask=mask)
         x = x + self.dropout1(attn_output)  # Residual connection
@@ -129,7 +118,6 @@ class DecoderBlock(nn.Module):
     
 
 class ProteinTransformer(nn.Module):
-    """ Causal (decoder-only) Transformer model for protein sequences """
     
     def __init__(self, vocab_size, d_model=64, n_heads=4, d_ff=256, num_layers=3, dropout=0.1, max_seq_len=129):
         super(ProteinTransformer, self).__init__()
@@ -139,7 +127,6 @@ class ProteinTransformer(nn.Module):
         self.output_layer = nn.Linear(d_model, vocab_size)
 
     def forward(self, x, return_hidden=False):
-        " Forward pass for the ProteinTransformer model "
         # Create a causal mask to prevent attending to future positions
         mask = causal_mask(x.size(1), x.device)
 
