@@ -31,7 +31,7 @@ criterion = torch.nn.CrossEntropyLoss()
 device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
 
 # Same context-window function as during training
-def create_context_windows(x, x_shifted, length, k=3):
+def create_3AA_windows(x, x_shifted, length, k=3):
     x_pad = F.pad(x, (k - 1, 0), value=0)
 
     contexts, targets = [], []
@@ -56,7 +56,7 @@ def prepare_batch(batch, k=3):
     for x, x_shifted, length in zip(
         x_batch, x_shifted_batch, length_batch
     ):
-        contexts, targets = create_context_windows(
+        contexts, targets = create_3AA_windows(
             x, x_shifted, length, k
         )
 
@@ -69,11 +69,10 @@ def prepare_batch(batch, k=3):
 # no_grad diables gradient computation
 @torch.no_grad()
 def score(model, loader, device):
-    # Initialize the test loss to zero
     test_loss = 0.0
 
     for batch in loader:
-        # Prepare the batch of data for evaluation
+        # Prepare the batch of data for test
         contexts, targets = prepare_batch(batch, k=k)
 
         # Move the contexts and targets to the specified device (GPU or CPU)
@@ -97,7 +96,7 @@ def main():
         embedding_dim=embedding_dim
     )
 
-    # Load the model's state dictionary from the checkpoint
+    # Load the model state dict from the checkpoint
     model.load_state_dict(torch.load(checkpoint, map_location=device, weights_only=True))
     # Move the model to the specified device (GPU or CPU) and set it to evaluation mode
     model.to(device).eval()
