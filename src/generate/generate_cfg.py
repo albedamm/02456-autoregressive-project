@@ -8,7 +8,7 @@ import argparse
 from protgen.data import ProteinDataset
 from protgen.models.conditional_transformer import ConditionalProteinTransformer, null_label
 
-DEVICE = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")  # 6.1 cell 2
+DEVICE = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
 print(f"Device: {DEVICE}")
 
 
@@ -25,27 +25,11 @@ args = parser.parse_args()
 
 torch.manual_seed(args.seed)
 
-
-# d_model = 384
-# num_heads = 12
-# num_layers = 4
-# d_ff = 4 * d_model
-# dropout = 0.2
-# max_len = 129
-# vocab_size = 23
-
-# # Define the path to the trained model file
-# model_path = "trained_models/trained_transformer_models/stage1/d384_h12_l4_lr0.001_drop0.2_e60_s0.pth"
-
 checkpoint = torch.load(args.model_path, map_location=DEVICE, weights_only=True)
 
 # Load the models setup from the saved checkpoint from the training
 model = ConditionalProteinTransformer(**checkpoint["config"])
-
 model.load_state_dict(checkpoint["state_dict"])
-
-# # Load the trained model weights into the MLP model
-# model.load_state_dict(torch.load(model_path, map_location="cpu", weights_only=True))
 
 # Move the model to the appropriate device (GPU or CPU)
 model = model.to(DEVICE)
@@ -110,7 +94,8 @@ def cfg_sequence(model, target_label, w, temperature=1.0, max_length=max_len - 1
                 break
 
             generated_tokens.append(next_token.item())
-            context = torch.cat([context, next_token], dim=1)   # grow, don't slide
+            # Update the context by appending the newly generated token
+            context = torch.cat([context, next_token], dim=1)
 
     return generated_tokens
 
