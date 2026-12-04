@@ -1,0 +1,4 @@
+model,target_family,sequences,correct,accuracy
+cg,AcyP,300,258,0.86
+cg,HPr,297,249,0.8383838383838383
+cg,HU,300,251,0.8366666666666667

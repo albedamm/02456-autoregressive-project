@@ -229,7 +229,8 @@ results/sequences/*
 !results/sequences/*.csv
 !results/sequences/classifier_sequences/
 !results/sequences/cfg_sequences/
-!results/eval/
+results/eval/*.pdb
+
 <<<<<<< Updated upstream
 # Ignore full dict of trained models
 trained_cond_transformer_models_hid/

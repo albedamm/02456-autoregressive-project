@@ -1,0 +1,7 @@
+model,guidance_parameter,guidance_strength,sequences,correct,accuracy
+cg,lam,0.0,150,39,0.26
+cg,lam,0.5,150,124,0.8266666666666667
+cg,lam,1.0,150,148,0.9866666666666667
+cg,lam,10.0,147,147,1.0
+cg,lam,2.0,150,150,1.0
+cg,lam,5.0,150,150,1.0

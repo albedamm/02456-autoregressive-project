@@ -3,7 +3,7 @@
 #BSUB -J generate-classifier
 #BSUB -n 4
 #BSUB -gpu "num=1:mode=exclusive_process"
-#BSUB -W 0:30
+#BSUB -W 4:00
 #BSUB -R "rusage[mem=8GB]"
 #BSUB -o hpc/logs/generate_classifier%J.out
 #BSUB -e hpc/logs/generate_classifier%J.err

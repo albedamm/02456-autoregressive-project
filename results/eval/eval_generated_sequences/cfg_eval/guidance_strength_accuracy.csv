@@ -1,0 +1,7 @@
+model,guidance_parameter,guidance_strength,sequences,correct,accuracy
+cfg,w,0.0,150,140,0.9333333333333333
+cfg,w,0.5,150,150,1.0
+cfg,w,1.0,150,150,1.0
+cfg,w,10.0,150,150,1.0
+cfg,w,2.0,150,150,1.0
+cfg,w,5.0,150,150,1.0
