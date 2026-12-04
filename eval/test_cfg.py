@@ -1,4 +1,3 @@
-
 import csv
 import math
 from pathlib import Path
@@ -21,22 +20,20 @@ batch_size = 64
 test_data = ProteinDataset(data_path)
 test_loader = DataLoader(test_data, batch_size=batch_size, shuffle=False)
 
+# Define the loss criterion, ignore BOS, EOS, and PAD
 criterion = torch.nn.CrossEntropyLoss(ignore_index=IGNORE_INDEX)
 
 device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
 
-
 @torch.no_grad()
+# Function to score the model on the test dataset
 def score(model, loader, device):
     test_loss = 0.0
     test_loss_uncond = 0.0
-
     for x, x_shifted, y, length in loader:
         x, x_shifted, y = x.to(device), x_shifted.to(device), y.to(device)
-
         # Compute the conditional loss
         test_loss += criterion(model(x, y).transpose(1, 2), x_shifted).item()
-
         # Compute the unconditional loss
         null_labels = torch.full_like(y, null_label)
         test_loss_uncond += criterion(model(x, null_labels).transpose(1, 2), x_shifted).item()
@@ -46,25 +43,18 @@ def score(model, loader, device):
 
 def main():
     checkpoint = Path(model_path)
-
     # Load the saved checkpoint
     saved_checkpoint = torch.load(checkpoint, map_location=device, weights_only=True)
-
     # Initialize the model using the saved configuration
     model = ConditionalProteinTransformer(**saved_checkpoint["config"])
-
     # Load the trained model weights
     model.load_state_dict(saved_checkpoint["state_dict"])
     model.to(device).eval()
-
     print(f"checkpoint: {checkpoint}")
-
     # Evaluate the model on the test dataset
     loss, loss_uncond, n_seq = score(model, test_loader, device)
-
     perplexity = math.exp(loss)
     perplexity_uncond = math.exp(loss_uncond)
-
     print(f"Sequences: {n_seq}")
     print(f"Conditional loss: {loss:.4f}")
     print(f"Conditional perplexity: {perplexity:.4f}")
