@@ -6,44 +6,25 @@ from pathlib import Path
 import pandas as pd
 
 
-
-###########################
-### 0. HYPERPARAMETERS ####
-###########################
+#### HYPERPARAMETERS ####
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--num_sequences", type = int, default = 1)
 parser.add_argument("--trained_model", type = str, default = "trained_models/trained_classifier_models/d384_h12_l4_cf128_lr0.001_drop0.2_e60_s0.pth")
 parser.add_argument("--save_dir", type = str, default = "results/sequences/classifier_sequences")
-parser.add_argument("--target_family", type = int, default = 0)
-# 0 = AcyP, 1 = HPr, 2 = HU
+parser.add_argument("--target_family", type = int, default = 0) # 0 = AcyP, 1 = HPr, 2 = HU
 parser.add_argument("--lam", type = float, default = 0.5)
-args = parser.parse_args() # Maybe try for lambda values like: 0, 0.5, 1, 2, 5, 10
+args = parser.parse_args()
 
 # Hyperparameter settings
 class_head_features = 128
 class_head_dropout = 0.2
-batch_size = 64 # not used
-d_model = 384 # not used
-d_ff = 4 * d_model # not used
-num_heads = 12 # num_heads
-num_layers = 4 # num_layers
-
-dropout = 0.2 # not used
-max_len = 129 # used
-vocab_size = 23 # used
-
-max_length = 1 # should be 129
-
+vocab_size = 23
 
 # Initialize list for generated sequences
 generated_sequences = []
 
-
-
-
-
-# Build the classifier model
+### Build the classifier model ###
 
 # define the model from the pretrained transformer
 body, lm_head, class_head, data = initialize_classifier(map_location = "cpu", 
@@ -51,14 +32,14 @@ body, lm_head, class_head, data = initialize_classifier(map_location = "cpu",
                                                         finetune_entire_model = False,
                                                         class_head_features = class_head_features,
                                                         class_head_dropout = class_head_dropout,)
-classifier = ProteinClassifier(body, lm_head, class_head) # and build the classifier
-# classifier has lm_logits from ProteinClassifier class which gives the aa scores from the frozen transformer layer.
-
-# Define the path to the trained classifier model
-# model_path = "trained_models/trained_classifier_models/d128_h4_l3_cf64_lr0.001_drop0.1_e1_s0.pth"
+# and build the classifier
+classifier = ProteinClassifier(body, lm_head, class_head) 
+# classifier has lm_logits from ProteinClassifier class which gives the aa scores from the frozen transformer layer
 
 # Load the trained model weights into the classifier model
-classifier.load_state_dict(torch.load(f = args.trained_model, map_location="cpu", weights_only=True))
+classifier.load_state_dict(torch.load(f = args.trained_model,
+                                      map_location = "cpu",
+                                      weights_only = True))
 
 # Set the model to evaluation mode
 classifier.eval()
@@ -69,7 +50,7 @@ dataset = ProteinDataset("data/train.csv")
 
 ###### SEQUENCE GENERATION #####
 
-# Function to generate a protein sequence using the trained transformer model
+# Function to generate a protein sequence using the trained transformer model and classifier
 def generate_sequence(classifier, max_length=max_len-2):
     
     # define special tokens 
@@ -78,7 +59,7 @@ def generate_sequence(classifier, max_length=max_len-2):
     EOS = dataset.vocab["<EOS>"]
 
     # define context
-    context = torch.tensor([[BOS]], dtype=torch.long)   # start with just <BOS> (1, 1)
+    context = torch.tensor([[BOS]], dtype=torch.long) # start with just BOS
     
     #initialize list for amino acids generated so far
     generated_tokens = [] 
@@ -89,23 +70,19 @@ def generate_sequence(classifier, max_length=max_len-2):
         # iterate over each amino acid (one added at a time)
         for i in range(max_length):
 
-            print(i)
-            print("initial context: ", context)
-
             ### PLAN (PSEUDO CODE ETC)
 
             # The theory behind it is Bayes' rule:
             # p(a | prefix, family) is proportional to p(a | prefix) · p(family | prefix + a)
 
             # So we have: 
-            # score(a) = log p_LM(a) + λ · log p_family(X | prefix + a)
-            # where λ is how much you trust the family detector
-
+            # score(a) = log p_LM(a) + lambda · log p_family(X | prefix + a) + a constant
+            # where lambda is how much you trust the family detector
 
             # FIRST PART which amino acid would the real proteins have next? p(a | prefix)
             scores = classifier.lm_logits(context) # get the scores from the frozen generative transformer + lm_head.
-            next_scores = scores[:, -1, :] # takes all sequences in batch, the last positionm and all 23 amino acids. 
-            next_scores[:, [PAD, BOS]] = -float("inf") # set PAD and BOS to -inf so they become 0 after activation. Used log cause we add a lot of small numbers
+            next_scores = scores[:, -1, :] # take all sequences in batch, the last positionm and all 23 amino acids. 
+            next_scores[:, [PAD, BOS]] = -float("inf") # set PAD and BOS to -inf so they become 0 after activation. used log cause we add a lot of small numbers
             lm_logp = next_scores.log_softmax(dim=-1) # log-probabilities from scores (log so we can add them later).
 
             # Need to write out sequences with every new possible token as classifier can only predict for full sequence
@@ -119,8 +96,7 @@ def generate_sequence(classifier, max_length=max_len-2):
             class_logp = class_logp[:, args.target_family] # choosing the probability obtained for desired protein family
             class_logp[EOS] = classifier(context)[0, -1].log_softmax(-1)[args.target_family] # give EOS the family score of the sequence so far
 
-
-            # According to Bayes rule, we can combine the class prob and the generation prob in log space
+            # according to Bayes rule, we can combine the class prob and the generation prob in log space
             combined = lm_logp + args.lam * class_logp
             # again do the activation function to turn into probabilities
             combined_logp = combined.softmax(dim=-1)
@@ -128,8 +104,7 @@ def generate_sequence(classifier, max_length=max_len-2):
             # and then taking into account both the FIRST (realistic amino acid) and SECOND (protein family) part, draw the best next amino acid
             next_token = torch.multinomial(combined_logp, num_samples=1) # draw the next token from the probabilities
 
-
-            # And FINALLY we can add that token to the context, but stop if we reach EOS:
+            # And FINALLY we can add that token to the context, but stop if we reach eos:
             if next_token.item() == EOS:
                 break
             else:
