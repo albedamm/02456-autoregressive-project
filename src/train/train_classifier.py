@@ -31,7 +31,7 @@ parser.add_argument("--d-model", type=int, default=384)
 parser.add_argument("--num-heads", type=int, default=12)
 parser.add_argument("--num-layers", type=int, default=4)
 
-parser.add_argument("--seed", type=int, default=0)                      # Random seed, so runs can be reproduced and repeated
+parser.add_argument("--seed", type=int, default=0) # Random seed, so runs can be reproduced and repeated
 parser.add_argument("--save-dir", type=str, default="trained_models/trained_classifier_models")
 args = parser.parse_args()
 
@@ -39,9 +39,9 @@ args = parser.parse_args()
 seed = args.seed
 random.seed(seed)
 np.random.seed(seed)
-torch.manual_seed(seed)    # also seeds all CUDA devices
+torch.manual_seed(seed) # also seeds all CUDA devices
 
-# Model size, change if needed
+# Model size and architecture
 # vocab_size = 23 # 20 amino acids and <PAD>, <BOS> and <EOS>
 d_model = args.d_model # For every position there's a d_model-dimensional vector to carry information, more dimensions means more capacity to represent each position. 
 num_heads = args.num_heads # splits d_model dimensions into chunks (d_k = d_model / n_heads)
@@ -94,11 +94,7 @@ if __name__ == "__main__":
 
     # and define the classifier
     classifier = ProteinClassifier(body, lm_head, class_head)
-
     classifier = classifier.to(DEVICE)
-
-    # print model parameters 
-    print(f"Parameters: {sum(p.numel() for p in classifier.parameters()):,}")
 
     # only hand the trainable parameters to the optimizer
     optimiser = torch.optim.AdamW(
@@ -147,23 +143,9 @@ if __name__ == "__main__":
             optimiser.zero_grad()
             # The predicted logits for each position in the protein sequence (for each protein in the batch)
             logits = classifier(x)
-            '''
-            x: batch of real, padded sequences
-            ↓
-            classifier(x)
-            ↓
-            frozen Transformer builds a representation for each position (defines what the model can see for each position)
-            ↓
-            class_head turns each representation into 3 family scores (for each position it predicts the probability of being in each of the 3 classes)
-            ↓
-            logits: (batch size, sequence length, 3) (for each sequence in the batch, for each position in the sequence, 3 scores for the 3 classes)
-            '''
-
-            #print(f"logits shape: {logits.shape}, target shape: {target.shape}")
-            #print(f"logits: {logits}, target: {target}")
 
             # CrossEntropyLoss expects logits as (batch, vocab, sequence).
-            # Use target instead of y, since y is just a single class per protein, while target is a class per position (with IGNORE_INDEX for <PAD>, <BOS> and <EOS>)
+            # using target - a class per position (with IGNORE_INDEX for <PAD>, <BOS> and <EOS>)
             loss = criterion(logits.transpose(1, 2), target)
 
             # Backward and optimize
@@ -173,16 +155,17 @@ if __name__ == "__main__":
             epoch_loss += loss.item()
             # Positions should match the target, but we ignore the <PAD>, <BOS> and <EOS> tokens in the accuracy calculation
             valid_positions = target != IGNORE_INDEX
-            # Get the predicted class for each position (the one with the highest score)
+            # getting the predicted class for each position (the one with the highest score)
             predictions = logits.argmax(dim=2)
-            # Count the number of correct predictions for the valid positions
+            # Count the number of correct predictions (for the valid positions)
             correct = predictions[valid_positions] == target[valid_positions]
             # Count the number of correct predictions and the total number of valid positions
             train_correct += correct.sum().item()
-            # Count the total number of valid positions (not <PAD>, <BOS> or <EOS>)
+            # Count the total number of valid positions (other than <PAD>, <BOS> or <EOS>)
             train_token_count += correct.numel()
             if step % 20 == 0:
                 pbar.set_postfix(loss=f"{loss.item():.3f}")
+        
         # Save train loss and accuracy for this epoch
         train_losses.append(epoch_loss / len(train_loader))
         train_accuracies.append(train_correct / train_token_count)
@@ -192,6 +175,7 @@ if __name__ == "__main__":
         val_loss = 0.0
         val_correct = 0
         val_token_count = 0
+        
         with torch.no_grad():
             # iterating over the validation data:
             for x, x_shifted, y, length in val_loader:
@@ -210,7 +194,8 @@ if __name__ == "__main__":
                     (predictions == target) & valid_positions
                 ).sum().item()
                 val_token_count += valid_positions.sum().item()
-        # Save validation loss and accuracy for this epoch
+
+        # save validation loss and accuracy for this epoch
         val_losses.append(val_loss / len(val_loader))
         val_accuracies.append(val_correct / val_token_count)
 
@@ -223,9 +208,6 @@ if __name__ == "__main__":
         if val_losses[-1] < best_val_loss:
             best_val_loss = val_losses[-1]
             torch.save(classifier.state_dict(), checkpoint_file)
-
-        # Print what the model generates right now
-        #print("  sample:", sample(classifier, batch_size=1)[0][:60], "...")
 
     epochs = range(1, num_epochs + 1)
     best_epoch = val_losses.index(min(val_losses)) + 1    # the epoch the saved checkpoint is from
