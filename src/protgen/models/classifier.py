@@ -69,24 +69,23 @@ def initialize_classifier(
       map_location="cpu",
       model_path = str,
       finetune_entire_model=False,
-    #   number_classes = 3, 
-    #   weights_only=True # restricts loading to plain tensors
       number_output_classes = 3, # number of protein classes
-    class_head_features = 64, # also try 32 and 128
-    class_head_dropout = 0.1
+      class_head_features = 64, # also try 32 and 128
+      class_head_dropout = 0.1
       ):
 
+    # define the transformer body, that we'll build on top of
     body = ProteinTransformer(
-    vocab_size = vocab_size,
-    d_model = d_model,
-    n_heads = n_heads,
-    d_ff = d_ff,
-    num_layers = num_layers,
-    dropout = dropout,
-    max_seq_len = max_seq_len,
-    )
+        vocab_size = vocab_size,
+        d_model = d_model,
+        n_heads = n_heads,
+        d_ff = d_ff,
+        num_layers = num_layers,
+        dropout = dropout,
+        max_seq_len = max_seq_len,
+        )
     
-    # Best model from the tuning of transformer model
+    # load best model parameterss from the tuning of transformer model
     checkpoint_file = Path("trained_models/trained_transformer_models/d384_h12_l4_lr0.001_drop0.2_e60_s0.pth")
     body.load_state_dict(torch.load(checkpoint_file, map_location=map_location))
     
@@ -114,7 +113,7 @@ def initialize_classifier(
         nn.ReLU(), #activation function
         nn.Dropout(class_head_dropout), #applying dropout again for more robust learning
         nn.Linear(in_features = class_head_features, out_features = number_output_classes) #128 input features to this layer (d_model)
-    ) # 128 numbers → 64 numbers → 3 family scores
+    ) # 128 numbers -> 64 numbers -> 3 family scores
 
     return body, lm_head, class_head, {
         "num_model_parameters": num_model_parameters,
