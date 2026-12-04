@@ -8,9 +8,6 @@
 #BSUB -o hpc/logs/eval_cfg%J.out
 #BSUB -e hpc/logs/eval_cfg%J.err
 
-# Run each CFG parameter set through hpc/run_eval.sh:
-# Submit from the repository root with: bsub < hpc/run_eval_cfg.sh
-
 set -uo pipefail
 cd /dtu/blackhole/09/169225/02456-autoregressive-project
 
