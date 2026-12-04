@@ -12,7 +12,7 @@ class ProteinMLP(nn.Module):
     def __init__(self, num_features, num_hidden, num_output, embedding_dim=16):
         super(ProteinMLP, self).__init__()
 
-        # A learnable embedding matrix
+        # adding an embedding layer
         # 23 possible embedding tokens and 16 dimensions
         self.embedding = nn.Embedding(
             num_embeddings=num_output,
@@ -36,12 +36,11 @@ class ProteinMLP(nn.Module):
         # start_dim = 1 ensures that the batch size is preserved
         x = x.flatten(start_dim=1)
 
-        # Transform the 48 input features into N hidden features (could be 64)
+        # Transform the 48 input features into N hidden features
         x = F.linear(x, self.W_1, self.b_1)
-        # Non-linearity
+        # apply the activation function to the hidden features
         x = self.activation(x)
-        # Transforms the N hidden features into the 23 possible output tokens
-        # Logits that represents a score for how likely a particular amino acid (or special token) is to be the next token in the sequence
+        # Transforms the N hidden features into the 23 possible output tokens, as logits
         x = F.linear(x, self.W_2, self.b_2)
         return x
 
